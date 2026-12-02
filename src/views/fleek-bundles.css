@@ -306,6 +306,74 @@ button.fleek-bundles-open:hover,
   margin-block-start: 10px;
 }
 
+.fleek-cart-panel :is(h2, h3, p) {
+  margin: 0;
+}
+
+.fleek-cart-panel h2 {
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.fleek-cart-list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fleek-cart-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.fleek-cart-line-offer {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.fleek-cart-line-offer h3 {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.fleek-cart-line-total {
+  text-align: end;
+}
+
+.fleek-cart-line-controls {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 4px 14px;
+  margin: 0;
+}
+
+.fleek-cart-line-controls button:disabled {
+  opacity: .55;
+  text-decoration: none;
+  cursor: default;
+}
+
+.fleek-cart-subtotal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block: 10px;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.fleek-cart-checkout {
+  display: flex;
+  justify-content: flex-end;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .fleek-bundles-rail {
     transition: transform 380ms cubic-bezier(.22, 1, .36, 1);

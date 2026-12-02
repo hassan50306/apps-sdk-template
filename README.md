@@ -67,7 +67,7 @@ Use [Alpic](https://alpic.ai/) to deploy your OpenAI App to production
 
 `search_bundles` returns structured wholesale offers, and `get_bundle_details` checks the current data for an exact listing and offer. The Fleek marketplace renders results using its own product cards.
 
-The `search_bundles` MCP view displays an inline carousel in MCP Apps hosts. The server delivers the demo photographs from `public/catalog`. Select a card to check the offer and add it to the chat's preview cart. The `add_to_cart` tool sets a bundle count on the exact offer and returns a complete updated cart snapshot. The `checkout` tool rechecks stock and prepares a preview link the buyer can choose to open. Preview checkout does not take payments, place orders, or reserve stock.
+The `search_bundles` MCP view displays an inline carousel in MCP Apps hosts. The server delivers the demo photographs from `public/catalog`. Select a card to check the offer and add it to the chat's preview cart. View cart shows the offers, quantities and subtotal inside the chat, with controls to update quantities or remove offers. The `add_to_cart` tool sets a bundle count on the exact offer and returns a complete updated cart snapshot. The `checkout` tool rechecks stock and prepares a preview link the buyer can choose to open. Preview checkout does not take payments, place orders, or reserve stock.
 
 Set `FLEEK_STOREFRONT_URL` to the storefront's HTTPS origin to open exact offers and the mock checkout route. The checkout handoff contains only offer identifiers and bundle counts. Use `http://127.0.0.1:3011` for a local storefront preview on port `3011`.
 
