@@ -169,7 +169,7 @@ export const app = new Skybridge({
       .registerTool(
         {
           name: "get_bundle_details",
-          description: "Read current details for the exact Fleek listing and offer from a search result, including pricing, stock, sizes, and shipping destinations.",
+          description: "Read current pricing and stock for the selected Fleek offer, plus listing facts, condition and shipping destinations. Composition quantities describe only the base offer identified by compositionQuantity. Grade percentages describe the listing as a whole.",
           inputSchema: bundleDetailsInput.shape,
           outputSchema: bundleDetailsOutput.shape,
           annotations: {

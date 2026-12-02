@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useOpenExternal, useUser, useViewState } from "skybridge/web";
 import type { CartLine } from "../cart.js";
@@ -148,6 +148,90 @@ function cartOffer({ title, quantity, grade, totalPrice }: BundleCard, sizes?: s
   return { title, quantity, grade, totalPrice, sizes };
 }
 
+const bundleNotes: Record<BundleCard["bundleType"], string> = {
+  Exact: "The listing describes a specific bundle. The demo photo is illustrative.",
+  Representative: "The demo photo is illustrative. The pieces you receive may vary within the listed selection.",
+  Handpick: "The demo photo is illustrative. The pieces are selected during handpick.",
+};
+
+function BundleAbout({ bundle, details, locale }: {
+  bundle: BundleCard;
+  details: NonNullable<BundleDetailsOutput["details"]>;
+  locale: string;
+}) {
+  const listingFacts = details.listingFacts;
+  const facts = [
+    ["Department", listingFacts?.department],
+    ["Category", listingFacts?.categories?.join(", ") || listingFacts?.category],
+    ["Brands", listingFacts?.brands?.join(", ")],
+    ["Sizes", details.sizes.join(", ")],
+    ["Materials", listingFacts?.materials?.join(", ")],
+    ["Colors", listingFacts?.colors?.join(", ")],
+  ].filter(([, value]) => value);
+
+  const gradeMix = Object.entries(details.gradeMix ?? {}).filter(([, share]) => share > 0);
+  const gradeMixListed = gradeMix.reduce((sum, [, share]) => sum + share, 0) === 100;
+  const gradeFormat = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
+  const countryName = new Intl.DisplayNames([locale], { type: "region" });
+  const destinations = details.shipTo.map((country) => countryName.of(country) ?? country);
+  const baseSelected = details.compositionQuantity === bundle.quantity;
+  const showComposition = baseSelected && details.composition.length > 0 &&
+    details.composition.reduce((total, item) => total + item.quantity, 0) === bundle.quantity;
+
+  return (
+    <section className="fleek-bundle-about" aria-label="About this bundle">
+      <h3>About this bundle</h3>
+      {bundle.supplier && <p className="fleek-bundles-facts">Listed by {bundle.supplier}</p>}
+      {details.description && (
+        <>
+          {!baseSelected && <p className="fleek-bundles-facts">Listing description for the {details.compositionQuantity}-piece base bundle.</p>}
+          <p className="fleek-bundle-description">{details.description}</p>
+        </>
+      )}
+      {facts.length > 0 && (
+        <dl className="fleek-bundle-facts-grid">
+          {facts.map(([label, value]) => (
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+      )}
+      <p className="fleek-bundles-facts">{bundleNotes[bundle.bundleType]}</p>
+      <div className="fleek-bundle-disclosures">
+        <details>
+          <summary><span>Condition</span><ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="fleek-bundle-disclosure-content">
+            <p>Grade {bundle.grade}{details.condition ? ` · ${details.condition}` : ""}</p>
+            {gradeMixListed && (
+              <p className="fleek-bundles-facts">
+                Listing grade mix · {gradeMix.map(([grade, share]) => `${gradeFormat.format(share / 100)} Grade ${grade}`).join(" · ")}
+              </p>
+            )}
+          </div>
+        </details>
+        {showComposition && (
+          <details>
+            <summary><span>{bundle.bundleType === "Exact" ? "Bundle composition" : "Listed composition"}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+            <div className="fleek-bundle-disclosure-content">
+              <ul className="fleek-bundle-composition">
+                {details.composition.map(({ quantity, brand, category, grade }, index) => (
+                  <li key={`${brand}/${category}/${index}`}>{quantity} {quantity === 1 ? "piece" : "pieces"} · {brand} · {category} · Grade {grade}</li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        )}
+        <details>
+          <summary><span>Shipping</span><span className="fleek-bundles-facts">{bundle.shippingIncluded ? "Included" : "Separate"}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="fleek-bundle-disclosure-content">
+            <p>{bundle.shippingIncluded ? "Shipping is included in the listed price." : "Shipping is separate from the listed price."}</p>
+            <p className="fleek-bundles-facts">{destinations.length ? `Ships to ${destinations.join(", ")}.` : "Destinations are not listed."}</p>
+          </div>
+        </details>
+      </div>
+    </section>
+  );
+}
+
 function CartBundle({
   selection,
   money,
@@ -170,7 +254,8 @@ function CartBundle({
   const [quantity, setQuantity] = useState(String(previousCount ?? 1));
   const bundle = selection.result?.bundle;
   const details = selection.result?.details;
-  const src = imageUrl(selection.card.image);
+  const photo = bundle ?? selection.card;
+  const src = imageUrl(photo.image);
   const max = Math.min(bundle?.stock ?? 0, 99);
   const count = Number(quantity);
   const productUrl = storefrontOrigin
@@ -191,20 +276,16 @@ function CartBundle({
         <ChevronLeft size={16} aria-hidden="true" /> Back to results
       </button>
       <div className="fleek-bundle-detail-grid">
-        {src && <img className="fleek-bundle-detail-image" src={src} alt={selection.card.imageAlt} width={320} height={240} />}
+        {src && <img className="fleek-bundle-detail-image" src={src} alt={photo.imageAlt} width={320} height={240} />}
         <div className="fleek-bundle-detail-info">
-          <h2 ref={heading} tabIndex={-1}>{selection.card.title}</h2>
+          <h2 ref={heading} tabIndex={-1}>{photo.title}</h2>
           {bundle && (
             <>
+              <p className="fleek-bundle-detail-price"><strong>{money.format(bundle.unitPrice)}</strong> per piece</p>
+              <p>{money.format(bundle.totalPrice)} per bundle · {bundle.quantity} pieces</p>
               <p className="fleek-bundles-facts">
-                {bundle.quantity} pieces per bundle · Grade {bundle.grade} · {bundle.bundleType}
+                Grade {bundle.grade} · {bundle.bundleType} · {bundle.stock} {bundle.stock === 1 ? "bundle" : "bundles"} available
               </p>
-              <p>{money.format(bundle.totalPrice)} per bundle · {money.format(bundle.unitPrice)} per piece</p>
-              <p className="fleek-bundles-facts">
-                {bundle.stock} {bundle.stock === 1 ? "bundle" : "bundles"} available
-                {bundle.shippingIncluded ? " · Shipping included" : ""}
-              </p>
-              {details?.description && <p className="fleek-bundle-description">{details.description}</p>}
               <form
                 className="fleek-bundle-actions"
                 onSubmit={(event) => {
@@ -233,6 +314,7 @@ function CartBundle({
           )}
         </div>
       </div>
+      {bundle && details && <BundleAbout bundle={bundle} details={details} locale={money.resolvedOptions().locale} />}
     </section>
   );
 }

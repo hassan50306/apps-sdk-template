@@ -62,6 +62,17 @@ const compositionSchema = z.object({
   description: z.string(),
 });
 
+const listingFactsSchema = z.object({
+  department: z.string().optional(),
+  category: z.string().optional(),
+  categories: z.array(z.string()).optional(),
+  brands: z.array(z.string()).optional(),
+  materials: z.array(z.string()).optional(),
+  colors: z.array(z.string()).optional(),
+});
+
+const gradeMixSchema = z.partialRecord(grade, z.number().min(0).max(100)).optional();
+
 export const searchBundlesOutput = z.object({
   bundles: z.array(bundleCardSchema).max(4),
   total: z.number().int().nonnegative(),
@@ -78,6 +89,8 @@ export const bundleDetailsOutput = z.object({
     compositionQuantity: quantity.describe("Base offer quantity described by the composition, which can differ from the selected offer."),
     sizes: z.array(z.string()),
     shipTo: z.array(country),
+    listingFacts: listingFactsSchema.optional().describe("Facts shared by the listing's offers."),
+    gradeMix: gradeMixSchema.describe("Listing-level grade percentages, not exact counts for the selected offer."),
   }).optional(),
   message: z.string().optional(),
 });
@@ -97,6 +110,7 @@ const offerRecord = z.object({
 });
 
 const lotRecord = z.object({
+  ...listingFactsSchema.shape,
   id: catalogId,
   title: z.string(),
   image: z.string().transform((value) => value.startsWith("catalog/") ? "/" + value : value).pipe(imagePath),
@@ -111,6 +125,7 @@ const lotRecord = z.object({
   variants: z.array(offerRecord),
   description: z.string(),
   condition: z.string(),
+  gradeMix: gradeMixSchema,
   composition: z.array(compositionSchema),
   sizes: z.array(z.string()),
   shipTo: z.array(country),
@@ -248,6 +263,7 @@ export async function getBundleDetails(args: BundleDetailsInput): Promise<Bundle
     return { bundle: null, message: offerId ? "This offer is no longer available." : "This listing is sold out." };
   }
 
+  const { department, category, categories, brands, materials, colors, gradeMix } = lot;
   return {
     bundle: bundleCard(lot, offer),
     details: {
@@ -257,6 +273,8 @@ export async function getBundleDetails(args: BundleDetailsInput): Promise<Bundle
       compositionQuantity: lot.quantity,
       sizes: lot.sizes,
       shipTo: lot.shipTo,
+      listingFacts: { department, category, categories, brands, materials, colors },
+      gradeMix,
     },
   };
 }
