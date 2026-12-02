@@ -3,7 +3,7 @@ import { z } from "zod";
 const grade = z.enum(["A", "B", "C", "A/B", "B/C", "A/B/C", "New With Tags", "New Without Tags"]);
 const bundleType = z.enum(["Exact", "Representative", "Handpick"]);
 const country = z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/);
-const catalogId = z.string().trim().min(1).max(120).regex(/^[a-z0-9][a-z0-9-]*$/);
+export const catalogId = z.string().trim().min(1).max(120).regex(/^[a-z0-9][a-z0-9-]*$/);
 const imagePath = z.string().regex(/^\/catalog\/[a-z0-9][a-z0-9._-]*\.(?:webp|png|jpe?g|avif)$/i);
 const quantity = z.number().int().positive();
 const money = z.number().nonnegative();

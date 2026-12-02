@@ -2,6 +2,14 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { Skybridge } from "skybridge/server";
 import { z } from "zod";
 import {
+  addToCart,
+  addToCartInput,
+  addToCartOutput,
+  checkoutInput,
+  checkoutOutput,
+  previewCheckout,
+} from "./cart.js";
+import {
   bundleDetailsInput,
   bundleDetailsOutput,
   getBundleDetails,
@@ -174,6 +182,57 @@ export const app = new Skybridge({
         async (args, extra) => {
           requireFleekAccess(extra.http?.req?.headers.get("authorization"));
           const result = await getBundleDetails(args);
+          return {
+            structuredContent: result,
+            content: [{ type: "text", text: JSON.stringify(result) }],
+          };
+        },
+      )
+      .registerTool(
+        {
+          name: "add_to_cart",
+          description: "When the buyer asks to add an exact Fleek offer, set its bundle count in their preview cart. Include the complete latest cart if one exists. Copy listing and offer IDs from a catalog tool. This operation does not reserve inventory or place an order.",
+          inputSchema: addToCartInput.shape,
+          outputSchema: addToCartOutput.shape,
+          annotations: {
+            title: "Add to Fleek preview cart",
+            readOnlyHint: false,
+            destructiveHint: false,
+            idempotentHint: true,
+            openWorldHint: true,
+          },
+        },
+        async (args, extra) => {
+          requireFleekAccess(extra.http?.req?.headers.get("authorization"));
+          const result = await addToCart(args);
+          return {
+            structuredContent: result,
+            content: [{ type: "text", text: JSON.stringify(result) }],
+          };
+        },
+      )
+      .registerTool(
+        {
+          name: "checkout",
+          description: "When the buyer asks to check out, revalidate their complete current Fleek cart and prepare a link the buyer can open for mock checkout. Do not request payment details. This tool does not place an order, take payment, or reserve stock.",
+          inputSchema: checkoutInput.shape,
+          outputSchema: checkoutOutput.shape,
+          annotations: {
+            title: "Prepare Fleek preview checkout",
+            readOnlyHint: true,
+            destructiveHint: false,
+            openWorldHint: true,
+          },
+          view: {
+            component: "fleek-checkout",
+            description: "Open the Fleek storefront checkout preview",
+            prefersBorder: false,
+            csp: storefrontOrigin ? { redirectDomains: [storefrontOrigin] } : undefined,
+          },
+        },
+        async (args, extra) => {
+          requireFleekAccess(extra.http?.req?.headers.get("authorization"));
+          const result = await previewCheckout(args, storefrontOrigin);
           return {
             structuredContent: result,
             content: [{ type: "text", text: JSON.stringify(result) }],
