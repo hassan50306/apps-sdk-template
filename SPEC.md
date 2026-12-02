@@ -5,4 +5,8 @@ Fleek wholesale buyers can describe what they want in the marketplace assistant,
 - `search_bundles` returns ranked, in-stock offers and their prices, images, and offer IDs. Exact buyer requirements filter the results before the catalog ranks style matches.
 - `get_bundle_details` uses the listing and offer IDs from search and returns current price, stock, and listing details. Unavailable offers return an explanation.
 
-The marketplace assistant owns conversation and product-card rendering. These tools fetch structured catalog data using read-only Supabase calls. The marketplace server authenticates tool calls with a shared bearer token. Existing tutorial tools remain available independently.
+The storefront assistant and the MCP view render the same ranked offers. These tools fetch structured catalog data using read-only Supabase calls. The marketplace server authenticates tool calls with a shared bearer token. Existing tutorial tools remain available independently.
+
+The inline MCP carousel has a transparent, flush frame for ChatGPT and Claude. Each borderless card places the synthetic catalog photograph above the offer name, grade, piece count, price, and availability. Round translucent chevron buttons overlay the photo edges and slide the track one card at a time. The carousel shows one card in narrow views and two when there is room, and respects the user’s reduced-motion setting.
+
+Catalog images are served by the MCP app. When a storefront origin is configured, each card opens the exact listing and bundle size there. The view adapts to the host's light or dark theme.

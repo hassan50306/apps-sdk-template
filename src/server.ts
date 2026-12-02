@@ -10,6 +10,27 @@ import {
   searchBundlesOutput,
 } from "./catalog.js";
 
+function getStorefrontOrigin() {
+  const configuredUrl = process.env.FLEEK_STOREFRONT_URL?.trim();
+  if (!configuredUrl) return undefined;
+
+  try {
+    const url = new URL(configuredUrl);
+    const isLoopback =
+      url.hostname === "127.0.0.1" || url.hostname === "localhost";
+    if (
+      url.username || url.password || url.pathname !== "/" ||
+      url.search || url.hash ||
+      (url.protocol !== "https:" && !(isLoopback && url.protocol === "http:"))
+    ) return undefined;
+    return url.origin;
+  } catch {
+    return undefined;
+  }
+}
+
+const storefrontOrigin = getStorefrontOrigin();
+
 function requireFleekAccess(authorization: string | null | undefined) {
   const expectedToken = process.env.FLEEK_MCP_TOKEN?.trim();
   const receivedToken = /^Bearer ([^\s]+)$/i.exec(authorization ?? "")?.[1];
@@ -120,6 +141,12 @@ export const app = new Skybridge({
             destructiveHint: false,
             openWorldHint: true,
           },
+          view: {
+            component: "fleek-bundles",
+            description: "Carousel of matching Fleek wholesale bundles",
+            prefersBorder: false,
+            csp: storefrontOrigin ? { redirectDomains: [storefrontOrigin] } : undefined,
+          },
         },
         async (args, extra) => {
           requireFleekAccess(extra.http?.req?.headers.get("authorization"));
@@ -127,6 +154,7 @@ export const app = new Skybridge({
           return {
             structuredContent: result,
             content: [{ type: "text", text: JSON.stringify(result) }],
+            _meta: storefrontOrigin ? { storefrontOrigin } : undefined,
           };
         },
       )
