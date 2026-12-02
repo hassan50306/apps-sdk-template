@@ -1,5 +1,25 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { Skybridge } from "skybridge/server";
 import { z } from "zod";
+import {
+  bundleDetailsInput,
+  bundleDetailsOutput,
+  getBundleDetails,
+  searchBundles,
+  searchBundlesInput,
+  searchBundlesOutput,
+} from "./catalog.js";
+
+function requireFleekAccess(authorization: string | null | undefined) {
+  const expectedToken = process.env.FLEEK_MCP_TOKEN?.trim();
+  const receivedToken = /^Bearer ([^\s]+)$/i.exec(authorization ?? "")?.[1];
+  if (expectedToken && receivedToken) {
+    const expectedDigest = createHash("sha256").update(expectedToken).digest();
+    const receivedDigest = createHash("sha256").update(receivedToken).digest();
+    if (timingSafeEqual(expectedDigest, receivedDigest)) return;
+  }
+  throw new Error("Fleek catalog authentication is required.");
+}
 
 export const app = new Skybridge({
   name: "alpic-openai-app",
@@ -85,6 +105,50 @@ export const app = new Skybridge({
             structuredContent: { prediction },
             content: [{ type: "text", text: prediction }],
             isError: false,
+          };
+        },
+      )
+      .registerTool(
+        {
+          name: "search_bundles",
+          description: "Search Fleek wholesale bundles. Provide exact quantity, grade, price limits, or shipping destination as filters, with style preferences in the query.",
+          inputSchema: searchBundlesInput.shape,
+          outputSchema: searchBundlesOutput.shape,
+          annotations: {
+            title: "Search Fleek bundles",
+            readOnlyHint: true,
+            destructiveHint: false,
+            openWorldHint: true,
+          },
+        },
+        async (args, extra) => {
+          requireFleekAccess(extra.http?.req?.headers.get("authorization"));
+          const result = await searchBundles(args);
+          return {
+            structuredContent: result,
+            content: [{ type: "text", text: JSON.stringify(result) }],
+          };
+        },
+      )
+      .registerTool(
+        {
+          name: "get_bundle_details",
+          description: "Read current details for the exact Fleek listing and offer from a search result, including pricing, stock, sizes, and shipping destinations.",
+          inputSchema: bundleDetailsInput.shape,
+          outputSchema: bundleDetailsOutput.shape,
+          annotations: {
+            title: "Get Fleek bundle details",
+            readOnlyHint: true,
+            destructiveHint: false,
+            openWorldHint: true,
+          },
+        },
+        async (args, extra) => {
+          requireFleekAccess(extra.http?.req?.headers.get("authorization"));
+          const result = await getBundleDetails(args);
+          return {
+            structuredContent: result,
+            content: [{ type: "text", text: JSON.stringify(result) }],
           };
         },
       ),

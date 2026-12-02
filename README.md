@@ -63,6 +63,12 @@ Use [Alpic](https://alpic.ai/) to deploy your OpenAI App to production
 
 - In ChatGPT, navigate to **Settings → Connectors → Create** and add your MCP server URL (e.g., `https://your-app-name.alpic.live`)
 
+## Fleek catalog tools
+
+`search_bundles` returns structured wholesale offers, and `get_bundle_details` checks the current data for an exact listing and offer. The Fleek marketplace renders results using its own product cards.
+
+Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `FLEEK_EMBED_TOKEN`, and `FLEEK_MCP_TOKEN` in the Alpic service environment. Use the catalog project's publishable key and the token configured for its `fleek-embed` function. Configure the same `FLEEK_MCP_TOKEN` in the Fleek backend and set its `FLEEK_MCP_URL` to the Alpic service's HTTPS `/mcp` endpoint. The Fleek backend sends `Authorization: Bearer <FLEEK_MCP_TOKEN>` for Fleek tool calls.
+
 ## Resources
 
 - [Skybridge Documentation](https://docs.skybridge.tech)
